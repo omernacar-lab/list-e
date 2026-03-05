@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Oda (rooms) koleksiyonu - herkes okuyabilir ve yazabilir
+    match /rooms/{roomCode} {
+      allow read, write: if true;
+      
+      // Alt koleksiyonlar (items, frequentItems)
+      match /{document=**} {
+        allow read, write: if true;
+      }
+    }
+    
+    // Push token'ları - herkes kendi token'ını kaydedebilir
+    match /pushTokens/{tokenId} {
+      allow read, write: if true;
+    }
+    
+    // Diğer tüm dokümanlara erişim yok
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

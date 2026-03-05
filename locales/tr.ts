@@ -1,0 +1,82 @@
+export const tr = {
+  // Common
+  appName: 'List-e',
+  ok: 'Tamam',
+  cancel: 'İptal',
+  error: 'Hata',
+  success: 'Başarılı',
+  warning: 'Uyarı',
+
+  // Home Screen
+  homeTagline: 'Aileniz için akıllı alışveriş listesi',
+  homeCreateTitle: 'Yeni Liste Başlat',
+  homeCreateBtn: 'Oda Oluştur',
+  homeCopyHint: 'Kopyalamak için tıkla',
+  homeJoinRoom: 'Bu Odaya Gir',
+  homeJoinTitle: 'Mevcut Listeye Gir',
+  homeCodePlaceholder: '6 Haneli Kodu Yaz',
+  homeJoinBtn: 'Odaya Katıl',
+  homeCopySuccess: '✅ Başarılı',
+  homeCopyMessage: "Kod kopyalandı! Eşine WhatsApp'tan gönder gelsin. 🚀",
+
+  // List Screen
+  listRoomLabel: 'Oda:',
+  listCopyHint: '📋 Kopyalamak için tıkla',
+  listInputPlaceholder: 'Ne bitti?',
+  listQuantityPlaceholder: 'Adet',
+  listSectionTitle: 'ALINACAKLAR',
+  listEmptyText: 'Liste şu an boş.',
+  listFrequentTitle: 'SIK BİTENLER',
+  listLogoutTitle: 'Çıkış Yap',
+  listLogoutMessage: 'Odadan çıkmak istediğinizden emin misiniz?',
+  listLogoutBtn: 'Çıkış',
+  listCopyTitle: '✅ Kopyalandı',
+  listCopyMessage: (code: string) => `Oda kodu "${code}" kopyalandı!`,
+
+  // Settings
+  settingsTitle: 'Ayarlar',
+  settingsClearStats: 'Tüm İstatistikleri Sil',
+  settingsClearWarning: '⚠️ Bu işlem geri alınamaz. Odanın tüm ürün istatistikleri silinecektir.',
+  settingsClearConfirmTitle: 'İstatistikleri Temizle',
+  settingsClearConfirmMessage: (code: string) => `"${code}" odasının tüm "Sık Bitenler" istatistikleri silinecek. Emin misiniz?`,
+  settingsClearBtn: 'Temizle',
+  settingsClearSuccess: '✅ Başarılı',
+  settingsClearSuccessMsg: 'Sık Bitenler istatistikleri temizlendi!',
+  settingsClearError: '❌ Hata',
+  settingsClearErrorMsg: 'İstatistikler temizlenirken bir hata oluştu.',
+  settingsNeedRoom: 'Önce bir odaya giriş yapmalısınız.',
+  settingsAbout: 'Hakkında',
+  settingsAboutTitle: 'List-e Hakkında',
+  settingsAboutMessage:
+    'List-e, ailenizle birlikte kullanabileceğiniz akıllı bir alışveriş listesi uygulamasıdır.\n\n' +
+    '✨ Özellikler:\n' +
+    '• 6 haneli kod ile liste paylaşımı\n' +
+    '• Gerçek zamanlı senkronizasyon\n' +
+    '• Akıllı ürün önerileri\n' +
+    '• Tamamen ücretsiz\n\n' +
+    '© 2026 List-e',
+  settingsPrivacy: 'Gizlilik Politikası',
+  settingsSupport: 'Destek & İletişim',
+  settingsLanguage: 'Dil',
+  settingsLanguageDesc: 'Uygulama dilini değiştir',
+  settingsFooter: 'List-e ile alışveriş artık daha kolay! 🛒',
+  settingsFooterSub: 'Made with ❤️ for families',
+
+  // Onboarding
+  onboardingSkip: 'Atla',
+  onboardingNext: 'Devam',
+  onboardingStart: 'Haydi Başlayalım!',
+  onboarding1Title: "List-e'ye Hoş Geldin!",
+  onboarding1Subtitle: 'Akıllı Alışveriş Listesi',
+  onboarding1Desc: 'Ailece kullanabileceğin en kolay alışveriş listesi. Ürün ekle, marketten al, bitti!',
+  onboarding2Title: 'Kodu Paylaş, Birlikte Kullan',
+  onboarding2Subtitle: 'Gerçek Zamanlı Senkronizasyon',
+  onboarding2Desc: '6 haneli oda kodunu eşine veya ailene gönder. Aynı listeyi anlık olarak birlikte düzenleyin.',
+  onboarding3Title: 'Akıllı Öneriler',
+  onboarding3Subtitle: 'Sık Bitenler Önerilir',
+  onboarding3Desc: 'Sık aldığın ürünler otomatik önerilir. Tek tıkla listeye ekle, zaman kazan!',
+
+  // Tab Bar
+  tabList: 'Liste',
+  tabSettings: 'Ayarlar',
+};
