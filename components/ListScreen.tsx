@@ -48,8 +48,13 @@ export default function ListScreen() {
   const handleAddItem = async () => {
     if (loading) return;
     setLoading(true);
-    await ekle(input, miktar);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const eklendi = await ekle(input, miktar);
+    // Input burada temizleniyor; sık bitenlerden ekleme yazılan metni silmesin
+    if (eklendi) {
+      setInput('');
+      setMiktar('');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
     setLoading(false);
   };
 
@@ -115,6 +120,7 @@ export default function ListScreen() {
           onChangeText={setInput}
           placeholder={t.listInputPlaceholder}
           placeholderTextColor={colors.textLight}
+          maxLength={60}
         />
         <TextInput
           style={[styles.quantityInput, { borderLeftColor: colors.quantityBorder, color: colors.text }]}
@@ -122,6 +128,7 @@ export default function ListScreen() {
           onChangeText={setMiktar}
           placeholder={t.listQuantityPlaceholder}
           placeholderTextColor={colors.textLight}
+          maxLength={10}
         />
         <TouchableOpacity
           style={[styles.addBtn, { backgroundColor: colors.primary }, loading && { opacity: 0.5 }]}

@@ -18,6 +18,7 @@ export const tr = {
   homeJoinBtn: 'Odaya Katıl',
   homeCopySuccess: '✅ Başarılı',
   homeCopyMessage: "Kod kopyalandı! Eşine WhatsApp'tan gönder gelsin. 🚀",
+  homeJoinError: 'Odaya girilemedi. İnternet bağlantını kontrol edip tekrar dene.',
 
   // List Screen
   listRoomLabel: 'Oda:',
@@ -57,6 +58,7 @@ export const tr = {
     '© 2026 List-e',
   settingsPrivacy: 'Gizlilik Politikası',
   settingsSupport: 'Destek & İletişim',
+  linkOpenError: (title: string) => `${title} açılamadı`,
   settingsLanguage: 'Dil',
   settingsLanguageDesc: 'Uygulama dilini değiştir',
   settingsFooter: 'List-e ile alışveriş artık daha kolay! 🛒',

@@ -2,7 +2,7 @@
   "expo": {
     "name": "List-e",
     "slug": "list-e",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/ios-icon.png",
     "scheme": "liste",
@@ -11,13 +11,15 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.liste.app",
-      "buildNumber": "7",
+      "buildNumber": "8",
       "icon": "./assets/images/ios-icon.png",
       "infoPlist": {
-        "NSCameraUsageDescription": "Ürün fotoğrafı eklemek için kamera erişimi gereklidir.",
-        "NSPhotoLibraryUsageDescription": "Ürün fotoğrafı seçmek için galeri erişimi gereklidir.",
         "ITSAppUsesNonExemptEncryption": false
       }
+    },
+    "locales": {
+      "en": { "ios": { "CFBundleDisplayName": "List-e" } },
+      "tr": { "ios": { "CFBundleDisplayName": "List-e" } }
     },
     "android": {
       "adaptiveIcon": {
@@ -27,7 +29,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "package": "com.liste.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "permissions": [
         "android.permission.INTERNET"
       ],

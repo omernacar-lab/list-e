@@ -1,4 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initializeApp } from "firebase/app";
+import { getReactNativePersistence, initializeAuth, signInAnonymously } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -13,3 +15,25 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
+export const auth = initializeAuth(app, {
+  persistence: getReactNativePersistence(AsyncStorage),
+});
+
+// Anonim oturum: her cihaza kalıcı bir uid verir. Firestore kuralları oda üyeliğini bu uid ile kontrol eder.
+// Promise paylaşılıyor ki aynı anda gelen çağrılar iki ayrı anonim kullanıcı oluşturmasın.
+let signInPromise: Promise<string> | null = null;
+
+export function ensureSignedIn(): Promise<string> {
+  if (!signInPromise) {
+    signInPromise = (async () => {
+      await auth.authStateReady();
+      if (auth.currentUser) return auth.currentUser.uid;
+      const { user } = await signInAnonymously(auth);
+      return user.uid;
+    })().catch((error) => {
+      signInPromise = null;
+      throw error;
+    });
+  }
+  return signInPromise;
+}

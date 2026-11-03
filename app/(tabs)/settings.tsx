@@ -1,12 +1,13 @@
 import { StyleSheet, View, Text, TouchableOpacity, ScrollView, Linking, Alert } from 'react-native';
 import { Info, ExternalLink, FileText, Shield, Trash2, Globe, ChevronRight } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import Constants from 'expo-constants';
 import { useAppColors } from '@/constants/colors';
 import { useApp } from '@/context/AppContext';
 import { useI18n, Language } from '@/context/I18nContext';
 
 export default function SettingsScreen() {
-  const appVersion = '1.0.4';
+  const appVersion = Constants.expoConfig?.version ?? '';
   const colors = useAppColors();
   const { roomCode, clearRoomStats } = useApp();
   const { t, language, setLanguage } = useI18n();
@@ -21,7 +22,7 @@ export default function SettingsScreen() {
     if (supported) {
       await Linking.openURL(url);
     } else {
-      Alert.alert(t.error, `${title} açılamadı`);
+      Alert.alert(t.error, t.linkOpenError(title));
     }
   };
 

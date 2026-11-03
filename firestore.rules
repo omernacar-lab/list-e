@@ -1,26 +1,64 @@
 rules_version = '2';
 
+// Veri modeli: rooms/{roomCode}/members|items|stats
+// Oda kodu paylaşılan anahtar: kodu bilen, anonim giriş yapmış her cihaz kendini üye ekleyebilir.
+// Kodu bilmeyen hiçbir şeyi listeleyemez. Kökteki eski koleksiyonlar (alinacaklar, istatistik,
+// pushTokens) hiçbir kurala uymadığı için tamamen kapalı.
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Oda (rooms) koleksiyonu - herkes okuyabilir ve yazabilir
-    match /rooms/{roomCode} {
-      allow read, write: if true;
-      
-      // Alt koleksiyonlar (items, frequentItems)
-      match /{document=**} {
-        allow read, write: if true;
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // AppContext.tsx'teki ROOM_CODE_REGEX ile aynı kalmalı
+    function validRoom(room) {
+      return room.matches('^[a-z0-9]{6}$');
+    }
+
+    function isMember(room) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/rooms/$(room)/members/$(request.auth.uid));
+    }
+
+    function shortString(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    match /rooms/{room} {
+
+      // Her cihaz sadece kendi üyeliğini yönetir (pushToken ve dil burada)
+      match /members/{uid} {
+        allow get, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid && validRoom(room)
+          && request.resource.data.keys().hasOnly(['platform', 'updatedAt', 'lang', 'pushToken'])
+          && (!('lang' in request.resource.data) || request.resource.data.lang in ['tr', 'en'])
+          && (!('pushToken' in request.resource.data) || shortString(request.resource.data.pushToken, 200))
+          && (!('platform' in request.resource.data) || shortString(request.resource.data.platform, 20));
       }
-    }
-    
-    // Push token'ları - herkes kendi token'ını kaydedebilir
-    match /pushTokens/{tokenId} {
-      allow read, write: if true;
-    }
-    
-    // Diğer tüm dokümanlara erişim yok
-    match /{document=**} {
-      allow read, write: if false;
+
+      match /items/{itemId} {
+        allow read, delete: if isMember(room);
+        allow create: if isMember(room)
+          && request.resource.data.keys().hasOnly(['isim', 'safIsim', 'tarih', 'addedBy'])
+          && shortString(request.resource.data.isim, 100)
+          && shortString(request.resource.data.safIsim, 100)
+          && request.resource.data.tarih is timestamp
+          && request.resource.data.addedBy == request.auth.uid;
+      }
+
+      // Sayaç sadece birer birer artabilir (istemci increment(1) kullanıyor)
+      match /stats/{statId} {
+        allow read, delete: if isMember(room);
+        allow create: if isMember(room)
+          && request.resource.data.keys().hasOnly(['puan', 'urunIsmi'])
+          && request.resource.data.puan == 1
+          && shortString(request.resource.data.urunIsmi, 100);
+        allow update: if isMember(room)
+          && request.resource.data.keys().hasOnly(['puan', 'urunIsmi'])
+          && request.resource.data.puan == resource.data.puan + 1
+          && request.resource.data.urunIsmi == resource.data.urunIsmi;
+      }
     }
   }
 }

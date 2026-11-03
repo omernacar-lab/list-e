@@ -1,14 +1,15 @@
+// Firestore: rooms/{roomCode}/items/{id}
 export interface ListItem {
   id: string;
   isim: string;
   safIsim: string;
-  roomCode: string;
   tarih: Date;
+  addedBy: string;
 }
 
+// Firestore: rooms/{roomCode}/stats/{id}
 export interface FrequentItem {
   id: string;
   puan: number;
-  roomCode: string;
   urunIsmi: string;
 }

@@ -43,17 +43,25 @@ export default function HomeScreen() {
     Alert.alert(t.homeCopySuccess, t.homeCopyMessage);
   };
 
+  const katil = async (code: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    try {
+      await odayaGir(code);
+    } catch (error) {
+      console.error('Odaya giriş hatası:', error);
+      Alert.alert(t.error, t.homeJoinError);
+    }
+  };
+
   const handleJoin = () => {
     if (inputCode.length === 6) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      odayaGir(inputCode);
+      katil(inputCode);
     }
   };
 
   const handleCreateAndJoin = () => {
     if (generatedCode) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      odayaGir(generatedCode);
+      katil(generatedCode);
     }
   };
 
@@ -101,7 +109,7 @@ export default function HomeScreen() {
           style={[styles.codeInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.inputBackground }]}
           placeholder={t.homeCodePlaceholder}
           value={inputCode}
-          onChangeText={(text) => setInputCode(text.toUpperCase())}
+          onChangeText={(text) => setInputCode(text.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
           maxLength={6}
           autoCapitalize="characters"
           placeholderTextColor={colors.textLight}

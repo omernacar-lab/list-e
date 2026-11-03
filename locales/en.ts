@@ -18,6 +18,7 @@ export const en = {
   homeJoinBtn: 'Join Room',
   homeCopySuccess: '✅ Copied!',
   homeCopyMessage: 'Code copied! Send it to your family via WhatsApp. 🚀',
+  homeJoinError: "Couldn't join the room. Check your connection and try again.",
 
   // List Screen
   listRoomLabel: 'Room:',
@@ -57,6 +58,7 @@ export const en = {
     '© 2026 List-e',
   settingsPrivacy: 'Privacy Policy',
   settingsSupport: 'Support & Contact',
+  linkOpenError: (title: string) => `Couldn't open ${title}`,
   settingsLanguage: 'Language',
   settingsLanguageDesc: 'Change app language',
   settingsFooter: 'Shopping made easy with List-e! 🛒',
