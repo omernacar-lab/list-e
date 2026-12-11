@@ -11,10 +11,14 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.liste.app",
+      "appleTeamId": "HD28MAG9G2",
       "buildNumber": "8",
       "icon": "./assets/images/ios-icon.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.liste.app"]
       }
     },
     "locales": {
@@ -57,7 +61,8 @@
             "backgroundColor": "#27ae60"
           }
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -5,6 +5,7 @@ import { collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy, limit, 
 import { db, ensureSignedIn } from '../config/firebase';
 import { ListItem, FrequentItem } from '../types';
 import { registerForPushNotificationsAsync, savePushToken, setupNotificationListeners } from '../utils/notifications';
+import { widgetListeyiYaz, widgetOdayiYaz, widgetSikBitenleriYaz, widgetiTemizle } from '../utils/widget';
 import { useI18n } from './I18nContext';
 import * as StoreReview from 'expo-store-review';
 
@@ -199,7 +200,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsub = onSnapshot(
       q,
       (snapshot) => {
-        setListe(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ListItem)));
+        const urunler = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ListItem));
+        setListe(urunler);
+        // State yerine burada yazılıyor: açılışta liste henüz gelmeden widget boşalmasın
+        widgetListeyiYaz(urunler);
       },
       (error) => console.error('Liste dinleme hatası:', error)
     );
@@ -218,12 +222,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsub = onSnapshot(
       q,
       (snapshot) => {
-        setSikBitenler(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as FrequentItem)));
+        const sikBitenler = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as FrequentItem));
+        setSikBitenler(sikBitenler);
+        widgetSikBitenleriYaz(sikBitenler);
       },
       (error) => console.error('Sık bitenler dinleme hatası:', error)
     );
     return () => unsub();
   }, [roomCode, uyeHazir]);
+
+  // iOS widget'ı oda, dil ve oturum bilgisini buradan alır
+  useEffect(() => {
+    if (!roomCode || !uyeHazir) return;
+    widgetOdayiYaz(roomCode, language);
+  }, [roomCode, uyeHazir, language]);
 
   // Bildirimler üyenin seçtiği dilde gönderiliyor (functions/index.js)
   useEffect(() => {
@@ -252,6 +264,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUyeHazir(false);
     setListe([]);
     setSikBitenler([]);
+    widgetiTemizle();
     await AsyncStorage.removeItem('list-e-code');
 
     // Üyelik silinince bu cihaz artık odanın bildirimlerini almaz

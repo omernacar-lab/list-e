@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { LogOut, Plus, ShoppingBasket } from 'lucide-react-native';
-import React, { useState } from 'react';
+import * as Linking from 'expo-linking';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -15,6 +16,10 @@ import { useAppColors } from '../constants/colors';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../context/I18nContext';
 import { FrequentItem, ListItem } from '../types';
+import { widgetEkleBaglantisiMi } from '../utils/widget';
+
+// Uygulamayı açan bağlantı oturum boyunca aynı kalır; odadan çıkıp girince klavye tekrar açılmasın
+let acilisBaglantisiIslendi = false;
 
 export default function ListScreen() {
   const colors = useAppColors();
@@ -43,6 +48,22 @@ export default function ListScreen() {
       ]
     );
   };
+
+  // Widget'taki "+" düğmesi: yazma kutusunu klavye açık şekilde getir
+  const inputRef = useRef<TextInput>(null);
+  useEffect(() => {
+    const odaklan = (url: string | null) => {
+      if (widgetEkleBaglantisiMi(url)) {
+        setTimeout(() => inputRef.current?.focus(), 300);
+      }
+    };
+    if (!acilisBaglantisiIslendi) {
+      acilisBaglantisiIslendi = true;
+      Linking.getInitialURL().then(odaklan).catch(() => {});
+    }
+    const dinleyici = Linking.addEventListener('url', ({ url }) => odaklan(url));
+    return () => dinleyici.remove();
+  }, []);
 
   const [loading, setLoading] = useState(false);
   const handleAddItem = async () => {
@@ -115,6 +136,7 @@ export default function ListScreen() {
       {/* Input Group */}
       <View style={[styles.inputGroup, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
         <TextInput
+          ref={inputRef}
           style={[styles.productInput, { color: colors.text }]}
           value={input}
           onChangeText={setInput}
