@@ -53,12 +53,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/ios-icon.png",
-          "imageWidth": 200,
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 150,
           "resizeMode": "contain",
-          "backgroundColor": "#2ecc71",
+          "backgroundColor": "#51b00b",
           "dark": {
-            "backgroundColor": "#27ae60"
+            "backgroundColor": "#3d8c08"
           }
         }
       ],
