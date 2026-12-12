@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy, limit, setDoc, where, getDocs, increment } from "firebase/firestore";
 import { db, ensureSignedIn } from '../config/firebase';
@@ -16,8 +16,13 @@ export const ROOM_CODE_REGEX = /^[a-z0-9]{6}$/;
 // Ürün ismi doküman ID'si olarak kullanılıyor; "/" gibi karakterler yolu bozmasın
 const istatistikID = (safIsim: string) => encodeURIComponent(safIsim);
 
+// Dokunulan ürün bu süre boyunca çizili kalır ve "Geri al" ile kurtarılabilir
+const GERI_AL_SURESI_MS = 4000;
+
 interface AppContextType {
   roomCode: string;
+  // Kayıtlı oda kodu AsyncStorage'dan okunana kadar false (davet linki bunu bekler)
+  odaYuklendi: boolean;
   liste: ListItem[];
   sikBitenler: FrequentItem[];
   input: string;
@@ -31,6 +36,9 @@ interface AppContextType {
   cikisYap: () => Promise<void>;
   ekle: (item: string, adet?: string) => Promise<boolean>;
   satinAlindi: (urun: ListItem) => void;
+  // En son alındı işaretlenen ve hâlâ geri alınabilen ürün
+  sonAlinan: ListItem | null;
+  geriAl: (id: string) => void;
   clearRoomStats: () => Promise<void>;
 }
 
@@ -39,6 +47,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { language } = useI18n();
   const [roomCode, setRoomCodeState] = useState('');
+  const [odaYuklendi, setOdaYuklendi] = useState(false);
   const [uid, setUid] = useState('');
   // Üyelik dokümanı yazılmadan dinleyiciler başlarsa kurallar reddeder
   const [uyeHazir, setUyeHazir] = useState(false);
@@ -51,6 +60,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const roomCodeRef = useRef('');
   // Çift dokunmada aynı ürün iki kez silinip sayılmasın
   const islenenler = useRef(new Set<string>());
+  // Geri alma süresi dolunca silinecek ürünler: id → zamanlayıcı ve silme işlemi
+  const bekleyenler = useRef(new Map<string, { zamanlayici: ReturnType<typeof setTimeout>; tamamla: () => void }>());
+  const [sonAlinan, setSonAlinan] = useState<ListItem | null>(null);
 
   // Load room code and onboarding state from AsyncStorage on mount
   useEffect(() => {
@@ -172,15 +184,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loadRoomCode = async () => {
     try {
       const savedCode = await AsyncStorage.getItem('list-e-code');
-      if (!savedCode) return;
+      if (!savedCode) {
+        setOdaYuklendi(true);
+        return;
+      }
 
       // Eski sürümlerde kurala uymayan bir kod kaydedilmiş olabilir; ana ekrana dön
       if (!ROOM_CODE_REGEX.test(savedCode)) {
         await AsyncStorage.removeItem('list-e-code');
+        setOdaYuklendi(true);
         return;
       }
 
       odayiAyarla(savedCode);
+      setOdaYuklendi(true);
       const userId = await uyeOl(savedCode);
       // Bu arada odadan çıkıldıysa dinleyicileri başlatma
       if (roomCodeRef.current === savedCode) {
@@ -190,6 +207,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     } catch (error) {
       console.error('Error loading room code:', error);
+      setOdaYuklendi(true);
     }
   };
 
@@ -259,6 +277,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const cikisYap = async () => {
+    // Geri alma süresi dolmamış ürünler eski odada işlenip bitsin
+    bekleyenleriTamamla();
     const eskiKod = roomCode;
     odayiAyarla('');
     setUyeHazir(false);
@@ -298,36 +318,71 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // Süresi dolan (veya uygulama arka plana geçince hemen) ürünü listeden sil ve sayacı artır
+  const satinAlmayiKaydet = async (urun: ListItem, code: string) => {
+    try {
+      await deleteDoc(doc(db, 'rooms', code, 'items', urun.id));
+
+      // increment() atomik: iki kişi aynı anda alsa da sayaç kaybolmaz
+      await setDoc(
+        doc(db, 'rooms', code, 'stats', istatistikID(urun.safIsim)),
+        { puan: increment(1), urunIsmi: urun.safIsim },
+        { merge: true }
+      );
+
+      // Track completed item for review prompt
+      await incrementCompletedItems();
+    } catch (error) {
+      console.error('Satın alma kaydı hatası:', error);
+    } finally {
+      setCizilenler(prev => prev.filter(id => id !== urun.id));
+      islenenler.current.delete(urun.id);
+    }
+  };
+
   const satinAlindi = (urun: ListItem) => {
     if (islenenler.current.has(urun.id)) return;
     islenenler.current.add(urun.id);
 
     // Mark as striked
     setCizilenler(prev => [...prev, urun.id]);
+    setSonAlinan(urun);
     const code = roomCode;
 
-    // Wait for animation
-    setTimeout(async () => {
-      try {
-        await deleteDoc(doc(db, 'rooms', code, 'items', urun.id));
-
-        // increment() atomik: iki kişi aynı anda alsa da sayaç kaybolmaz
-        await setDoc(
-          doc(db, 'rooms', code, 'stats', istatistikID(urun.safIsim)),
-          { puan: increment(1), urunIsmi: urun.safIsim },
-          { merge: true }
-        );
-
-        // Track completed item for review prompt
-        await incrementCompletedItems();
-      } catch (error) {
-        console.error('Satın alma kaydı hatası:', error);
-      } finally {
-        setCizilenler(prev => prev.filter(id => id !== urun.id));
-        islenenler.current.delete(urun.id);
-      }
-    }, 800);
+    let tamamlandi = false;
+    const tamamla = () => {
+      if (tamamlandi) return;
+      tamamlandi = true;
+      clearTimeout(zamanlayici);
+      bekleyenler.current.delete(urun.id);
+      setSonAlinan(prev => (prev?.id === urun.id ? null : prev));
+      satinAlmayiKaydet(urun, code);
+    };
+    const zamanlayici = setTimeout(tamamla, GERI_AL_SURESI_MS);
+    bekleyenler.current.set(urun.id, { zamanlayici, tamamla });
   };
+
+  const geriAl = (id: string) => {
+    const bekleyen = bekleyenler.current.get(id);
+    if (!bekleyen) return;
+    clearTimeout(bekleyen.zamanlayici);
+    bekleyenler.current.delete(id);
+    islenenler.current.delete(id);
+    setCizilenler(prev => prev.filter(cizili => cizili !== id));
+    setSonAlinan(prev => (prev?.id === id ? null : prev));
+  };
+
+  // Uygulama kapatılırsa zamanlayıcı hiç çalışmayabilir; bekleyenleri hemen işle
+  const bekleyenleriTamamla = () => {
+    Array.from(bekleyenler.current.values()).forEach(({ tamamla }) => tamamla());
+  };
+
+  useEffect(() => {
+    const abonelik = AppState.addEventListener('change', (durum) => {
+      if (durum !== 'active') bekleyenleriTamamla();
+    });
+    return () => abonelik.remove();
+  }, []);
 
   const clearRoomStats = async () => {
     if (!roomCode) return;
@@ -349,6 +404,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         roomCode,
+        odaYuklendi,
         liste,
         sikBitenler,
         input,
@@ -362,6 +418,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         cikisYap,
         ekle,
         satinAlindi,
+        sonAlinan,
+        geriAl,
         clearRoomStats,
       }}
     >

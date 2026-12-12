@@ -11,18 +11,14 @@ export const en = {
   homeTagline: 'Smart grocery list for your family',
   homeCreateTitle: 'Start a New List',
   homeCreateBtn: 'Create Room',
-  homeCopyHint: 'Tap to copy',
-  homeJoinRoom: 'Enter This Room',
   homeJoinTitle: 'Join Existing List',
   homeCodePlaceholder: 'Enter 6-Digit Code',
   homeJoinBtn: 'Join Room',
-  homeCopySuccess: '✅ Copied!',
-  homeCopyMessage: 'Code copied! Send it to your family via WhatsApp. 🚀',
   homeJoinError: "Couldn't join the room. Check your connection and try again.",
 
   // List Screen
   listRoomLabel: 'Room:',
-  listCopyHint: '📋 Tap to copy',
+  listCopyHint: '📤 Tap to invite, hold to copy',
   listInputPlaceholder: "What's needed?",
   listQuantityPlaceholder: 'Qty',
   listSectionTitle: 'SHOPPING LIST',
@@ -33,6 +29,17 @@ export const en = {
   listLogoutBtn: 'Leave',
   listCopyTitle: '✅ Copied',
   listCopyMessage: (code: string) => `Room code "${code}" copied!`,
+  listInviteBtn: 'Invite your partner or family',
+  listInviteEmptyHint: 'List-e works best together. Invite someone and they see everything you add instantly.',
+  listUndo: 'Undo',
+  listBoughtToast: (item: string) => `${item} bought`,
+
+  // Invite
+  inviteMessage: (link: string, code: string) =>
+    `Join our shared shopping list on List-e 🛒\n${link}\n\nIn the app, tap "Join Existing List" and enter this code: ${code}`,
+  inviteSwitchTitle: 'Invite',
+  inviteSwitchMessage: (code: string) => `Switch to list "${code}"? You'll leave your current list.`,
+  inviteSwitchBtn: 'Switch',
 
   // Settings
   settingsTitle: 'Settings',
@@ -51,7 +58,7 @@ export const en = {
   settingsAboutMessage:
     'List-e is a smart shopping list app that you can use together with your family.\n\n' +
     '✨ Features:\n' +
-    '• Share lists with a 6-digit code\n' +
+    '• Share lists with an invite link or a 6-digit code\n' +
     '• Real-time synchronization\n' +
     '• Smart product suggestions\n' +
     '• Completely free\n\n' +

@@ -11,18 +11,14 @@ export const tr = {
   homeTagline: 'Aileniz için akıllı alışveriş listesi',
   homeCreateTitle: 'Yeni Liste Başlat',
   homeCreateBtn: 'Oda Oluştur',
-  homeCopyHint: 'Kopyalamak için tıkla',
-  homeJoinRoom: 'Bu Odaya Gir',
   homeJoinTitle: 'Mevcut Listeye Gir',
   homeCodePlaceholder: '6 Haneli Kodu Yaz',
   homeJoinBtn: 'Odaya Katıl',
-  homeCopySuccess: '✅ Başarılı',
-  homeCopyMessage: "Kod kopyalandı! Eşine WhatsApp'tan gönder gelsin. 🚀",
   homeJoinError: 'Odaya girilemedi. İnternet bağlantını kontrol edip tekrar dene.',
 
   // List Screen
   listRoomLabel: 'Oda:',
-  listCopyHint: '📋 Kopyalamak için tıkla',
+  listCopyHint: '📤 Davet etmek için dokun, kopyalamak için basılı tut',
   listInputPlaceholder: 'Ne bitti?',
   listQuantityPlaceholder: 'Adet',
   listSectionTitle: 'ALINACAKLAR',
@@ -33,6 +29,17 @@ export const tr = {
   listLogoutBtn: 'Çıkış',
   listCopyTitle: '✅ Kopyalandı',
   listCopyMessage: (code: string) => `Oda kodu "${code}" kopyalandı!`,
+  listInviteBtn: 'Eşini veya aileni davet et',
+  listInviteEmptyHint: 'List-e birlikte kullanınca işe yarıyor. Davet et, eklediğin her şeyi anında görsün.',
+  listUndo: 'Geri al',
+  listBoughtToast: (urun: string) => `${urun} alındı`,
+
+  // Davet
+  inviteMessage: (link: string, code: string) =>
+    `List-e'de ortak alışveriş listemize katıl 🛒\n${link}\n\nUygulamada "Mevcut Listeye Gir"e bu kodu yaz: ${code}`,
+  inviteSwitchTitle: 'Davet',
+  inviteSwitchMessage: (code: string) => `"${code}" listesine geçilsin mi? Şu anki listeden çıkacaksın.`,
+  inviteSwitchBtn: 'Geç',
 
   // Settings
   settingsTitle: 'Ayarlar',
@@ -51,7 +58,7 @@ export const tr = {
   settingsAboutMessage:
     'List-e, ailenizle birlikte kullanabileceğiniz akıllı bir alışveriş listesi uygulamasıdır.\n\n' +
     '✨ Özellikler:\n' +
-    '• 6 haneli kod ile liste paylaşımı\n' +
+    '• Davet linki veya 6 haneli kodla liste paylaşımı\n' +
     '• Gerçek zamanlı senkronizasyon\n' +
     '• Akıllı ürün önerileri\n' +
     '• Tamamen ücretsiz\n\n' +

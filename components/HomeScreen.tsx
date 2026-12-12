@@ -6,9 +6,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
-  Platform,
+  ActivityIndicator,
 } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { ShoppingCart } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
@@ -19,8 +18,9 @@ export default function HomeScreen() {
   const { odayaGir } = useApp();
   const colors = useAppColors();
   const { t } = useI18n();
-  const [generatedCode, setGeneratedCode] = useState('');
   const [inputCode, setInputCode] = useState('');
+  // Odaya girilirken ikinci dokunuş yeni bir oda açmasın
+  const [busy, setBusy] = useState(false);
 
   const generateRoomCode = () => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -31,37 +31,27 @@ export default function HomeScreen() {
     return result;
   };
 
-  const handleCreate = () => {
-    const code = generateRoomCode();
-    setGeneratedCode(code);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  };
-
-  const copyToClipboard = async (code: string) => {
-    await Clipboard.setStringAsync(code);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(t.homeCopySuccess, t.homeCopyMessage);
-  };
-
   const katil = async (code: string) => {
+    if (busy) return;
+    setBusy(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await odayaGir(code);
     } catch (error) {
       console.error('Odaya giriş hatası:', error);
       Alert.alert(t.error, t.homeJoinError);
+      setBusy(false);
     }
+  };
+
+  // Tek dokunuş: kodu üret ve odaya gir. Davet etmek liste ekranında.
+  const handleCreate = () => {
+    katil(generateRoomCode());
   };
 
   const handleJoin = () => {
     if (inputCode.length === 6) {
       katil(inputCode);
-    }
-  };
-
-  const handleCreateAndJoin = () => {
-    if (generatedCode) {
-      katil(generatedCode);
     }
   };
 
@@ -79,27 +69,13 @@ export default function HomeScreen() {
       {/* Create Room Card */}
       <View style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>{t.homeCreateTitle}</Text>
-        <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: colors.primary }]} onPress={handleCreate}>
-          <Text style={styles.primaryBtnText}>{t.homeCreateBtn}</Text>
+        <TouchableOpacity
+          style={[styles.primaryBtn, { backgroundColor: colors.primary }, busy && styles.disabledBtn]}
+          onPress={handleCreate}
+          disabled={busy}
+        >
+          {busy ? <ActivityIndicator color="white" /> : <Text style={styles.primaryBtnText}>{t.homeCreateBtn}</Text>}
         </TouchableOpacity>
-
-        {generatedCode && (
-          <>
-            <TouchableOpacity
-              style={[styles.codeBox, { backgroundColor: colors.paleGreen, borderColor: colors.primary }]}
-              onPress={() => copyToClipboard(generatedCode)}
-            >
-              <Text style={[styles.codeText, { color: colors.primary }]}>{generatedCode}</Text>
-              <Text style={[styles.codeHint, { color: colors.textLight }]}>{t.homeCopyHint}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.joinCreatedBtn, { backgroundColor: colors.primaryDark }]}
-              onPress={handleCreateAndJoin}
-            >
-              <Text style={styles.joinCreatedBtnText}>{t.homeJoinRoom}</Text>
-            </TouchableOpacity>
-          </>
-        )}
       </View>
 
       {/* Join Room Card */}
@@ -115,9 +91,9 @@ export default function HomeScreen() {
           placeholderTextColor={colors.textLight}
         />
         <TouchableOpacity
-          style={[styles.secondaryBtn, { backgroundColor: colors.primary }, inputCode.length < 6 && styles.disabledBtn]}
+          style={[styles.secondaryBtn, { backgroundColor: colors.primary }, (inputCode.length < 6 || busy) && styles.disabledBtn]}
           onPress={handleJoin}
-          disabled={inputCode.length < 6}
+          disabled={inputCode.length < 6 || busy}
         >
           <Text style={styles.secondaryBtnText}>{t.homeJoinBtn}</Text>
         </TouchableOpacity>
@@ -176,34 +152,6 @@ const styles = StyleSheet.create({
     color: 'white',
     fontWeight: 'bold',
     fontSize: 16,
-  },
-  codeBox: {
-    marginTop: 15,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  codeText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    letterSpacing: 3,
-  },
-  codeHint: {
-    fontSize: 12,
-    marginTop: 5,
-  },
-  joinCreatedBtn: {
-    marginTop: 10,
-    padding: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  joinCreatedBtnText: {
-    color: 'white',
-    fontWeight: '600',
-    fontSize: 14,
   },
   codeInput: {
     borderWidth: 2,

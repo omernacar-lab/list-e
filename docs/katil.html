@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>List-e — Ortak listeye katıl</title>
+    <meta name="description" content="List-e'de ortak alışveriş listesine katıl.">
+    <meta property="og:title" content="List-e'de ortak listemize katıl 🛒">
+    <meta property="og:description" content="Aynı alışveriş listesini birlikte kullanın, eklenen her şey anında görünsün.">
+    <meta name="apple-itunes-app" content="app-id=6757700571">
+    <!--
+        Uygulamadaki davet linki buraya gelir: katil.html?kod=ABC123
+        WhatsApp liste:// linklerini tıklanabilir yapmadığı için arada bu sayfa var.
+        "List-e'de aç" düğmesi liste://?katil=abc123 adresini açar (app/(tabs)/index.tsx).
+    -->
+    <style>
+        :root {
+            --green-50: #f0fdf4;
+            --green-500: #22c55e;
+            --green-600: #16a34a;
+            --green-800: #166534;
+            --gray-500: #6b7280;
+            --gray-800: #1f2937;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: var(--gray-800);
+            background: var(--green-50);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 36px 28px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(22, 101, 52, 0.08);
+        }
+        .logo { font-size: 48px; }
+        h1 { font-size: 26px; color: var(--green-800); margin: 8px 0 6px; }
+        p { color: var(--gray-500); line-height: 1.5; font-size: 15px; }
+        .code {
+            margin: 24px 0 8px;
+            padding: 16px;
+            border: 2px dashed var(--green-500);
+            border-radius: 14px;
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 6px;
+            color: var(--green-600);
+            cursor: pointer;
+            user-select: all;
+        }
+        .hint { font-size: 13px; }
+        .btn {
+            display: block;
+            margin-top: 14px;
+            padding: 15px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .primary { background: var(--green-500); color: #fff; margin-top: 24px; }
+        .secondary { background: #fff; color: var(--green-800); border: 2px solid var(--green-500); }
+        .steps { text-align: left; margin-top: 24px; font-size: 14px; color: var(--gray-500); }
+        .steps li { margin: 6px 0 6px 18px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="logo">🛒</div>
+        <h1 id="title">Ortak listeye katıl</h1>
+        <p id="subtitle">Biri seni List-e'deki alışveriş listesine davet etti.</p>
+
+        <div id="withCode" class="hidden">
+            <div class="code" id="code" title="Kopyala"></div>
+            <p class="hint" id="copyHint">Kopyalamak için dokun</p>
+            <a class="btn primary" id="openBtn" href="#">List-e'de aç</a>
+            <a class="btn secondary" id="storeBtn" href="https://apps.apple.com/app/id6757700571">App Store'dan indir</a>
+            <ol class="steps">
+                <li id="step1">List-e yüklü değilse önce indir.</li>
+                <li id="step2">Uygulamada "Mevcut Listeye Gir"e yukarıdaki kodu yaz.</li>
+            </ol>
+        </div>
+
+        <div id="noCode" class="hidden">
+            <a class="btn primary" id="storeBtn2" href="https://apps.apple.com/app/id6757700571">App Store'dan indir</a>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            var en = !(navigator.language || '').toLowerCase().startsWith('tr');
+            var metin = en ? {
+                title: 'Join the shared list',
+                subtitle: 'Someone invited you to their shopping list on List-e.',
+                copyHint: 'Tap to copy',
+                copied: 'Copied!',
+                openBtn: 'Open in List-e',
+                storeBtn: 'Download on the App Store',
+                step1: "If you don't have List-e yet, download it first.",
+                step2: 'In the app, tap "Join Existing List" and enter the code above.'
+            } : null;
+
+            if (metin) {
+                document.documentElement.lang = 'en';
+                ['title', 'subtitle', 'copyHint', 'openBtn', 'storeBtn', 'step1', 'step2'].forEach(function (id) {
+                    document.getElementById(id).textContent = metin[id];
+                });
+                document.getElementById('storeBtn2').textContent = metin.storeBtn;
+            }
+
+            var kod = (new URLSearchParams(location.search).get('kod') || '').trim().toUpperCase();
+            if (!/^[A-Z0-9]{6}$/.test(kod)) {
+                document.getElementById('noCode').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('withCode').classList.remove('hidden');
+            var kodKutusu = document.getElementById('code');
+            kodKutusu.textContent = kod;
+            document.getElementById('openBtn').href = 'liste://?katil=' + kod.toLowerCase();
+
+            kodKutusu.addEventListener('click', function () {
+                if (!navigator.clipboard) return;
+                navigator.clipboard.writeText(kod).then(function () {
+                    document.getElementById('copyHint').textContent = metin ? metin.copied : 'Kopyalandı!';
+                }).catch(function () {});
+            });
+        })();
+    </script>
+</body>
+</html>

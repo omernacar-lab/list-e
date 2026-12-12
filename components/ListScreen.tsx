@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { LogOut, Plus, ShoppingBasket } from 'lucide-react-native';
+import { LogOut, Plus, ShoppingBasket, UserPlus } from 'lucide-react-native';
 import * as Linking from 'expo-linking';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -17,6 +17,7 @@ import { useApp } from '../context/AppContext';
 import { useI18n } from '../context/I18nContext';
 import { FrequentItem, ListItem } from '../types';
 import { widgetEkleBaglantisiMi } from '../utils/widget';
+import { davetGonder } from '../utils/davet';
 
 // Uygulamayı açan bağlantı oturum boyunca aynı kalır; odadan çıkıp girince klavye tekrar açılmasın
 let acilisBaglantisiIslendi = false;
@@ -36,6 +37,8 @@ export default function ListScreen() {
     cikisYap,
     ekle,
     satinAlindi,
+    sonAlinan,
+    geriAl,
   } = useApp();
 
   const handleLogout = () => {
@@ -79,10 +82,16 @@ export default function ListScreen() {
     setLoading(false);
   };
 
-  const handleCopyRoomCode = async () => {
-    await Clipboard.setStringAsync(roomCode);
+  // Kod artık hazır bir mesaj ve linkle paylaşılıyor; kopyalamak için basılı tutmak yeterli
+  const handleInvite = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(t.listCopyTitle, t.listCopyMessage(roomCode));
+    davetGonder(roomCode, t.inviteMessage);
+  };
+
+  const handleCopyRoomCode = async () => {
+    await Clipboard.setStringAsync(roomCode.toUpperCase());
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(t.listCopyTitle, t.listCopyMessage(roomCode.toUpperCase()));
   };
 
   const renderListItem = ({ item }: { item: ListItem }) => {
@@ -92,7 +101,9 @@ export default function ListScreen() {
         style={[styles.item, { backgroundColor: colors.cardBackground, borderColor: colors.itemBorder }, isCizili && styles.ciziliItem]}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          satinAlindi(item);
+          // Çizili ürüne tekrar dokunmak da geri alır
+          if (isCizili) geriAl(item.id);
+          else satinAlindi(item);
         }}
       >
         <Text style={[styles.itemText, { color: colors.text }, isCizili && { textDecorationLine: 'line-through' as const, color: colors.textLight }]}>
@@ -128,8 +139,12 @@ export default function ListScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <TouchableOpacity style={[styles.roomInfo, { backgroundColor: colors.cardBackground }]} onPress={handleCopyRoomCode}>
-        <Text style={[styles.roomText, { color: colors.textLight }]}>{t.listRoomLabel} <Text style={[styles.roomCode, { color: colors.text }]}>{roomCode}</Text></Text>
+      <TouchableOpacity
+        style={[styles.roomInfo, { backgroundColor: colors.cardBackground }]}
+        onPress={handleInvite}
+        onLongPress={handleCopyRoomCode}
+      >
+        <Text style={[styles.roomText, { color: colors.textLight }]}>{t.listRoomLabel} <Text style={[styles.roomCode, { color: colors.text }]}>{roomCode.toUpperCase()}</Text></Text>
         <Text style={[styles.copyHint, { color: colors.textLight }]}>{t.listCopyHint}</Text>
       </TouchableOpacity>
 
@@ -165,7 +180,15 @@ export default function ListScreen() {
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.textLight }]}>{t.listSectionTitle}</Text>
         {liste.length === 0 ? (
-          <Text style={[styles.emptyText, { color: colors.textLight }]}>{t.listEmptyText}</Text>
+          <View>
+            <Text style={[styles.emptyText, { color: colors.textLight }]}>{t.listEmptyText}</Text>
+            {/* Boş liste genelde yeni oda demek: davet etmeyi burada öne çıkar */}
+            <Text style={[styles.inviteHint, { color: colors.textLight }]}>{t.listInviteEmptyHint}</Text>
+            <TouchableOpacity style={[styles.inviteBtn, { backgroundColor: colors.primary }]} onPress={handleInvite}>
+              <UserPlus size={18} color="white" />
+              <Text style={styles.inviteBtnText}>{t.listInviteBtn}</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <FlatList
             data={liste}
@@ -191,6 +214,24 @@ export default function ListScreen() {
           keyboardShouldPersistTaps="handled"
         />
       </View>
+
+      {/* Yanlış dokunmayı kurtarmak için kısa süreli geri al çubuğu */}
+      {sonAlinan && cizilenler.includes(sonAlinan.id) && (
+        <View style={[styles.undoBar, { backgroundColor: colors.text }]}>
+          <Text style={[styles.undoText, { color: colors.background }]} numberOfLines={1}>
+            {t.listBoughtToast(sonAlinan.isim)}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              geriAl(sonAlinan.id);
+            }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Text style={[styles.undoBtnText, { color: colors.primary }]}>{t.listUndo}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -298,6 +339,55 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontStyle: 'italic',
     marginTop: 40,
+  },
+  inviteHint: {
+    textAlign: 'center',
+    fontSize: 13,
+    marginTop: 16,
+    marginHorizontal: 10,
+    lineHeight: 18,
+  },
+  inviteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    gap: 8,
+    marginTop: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+  },
+  inviteBtnText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+  undoBar: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  undoText: {
+    flex: 1,
+    fontSize: 15,
+    marginRight: 12,
+  },
+  undoBtnText: {
+    fontWeight: '700',
+    fontSize: 15,
   },
   frequentList: {
     maxHeight: 50,
